@@ -3,15 +3,13 @@ import { reactive, ref } from 'vue'
 import AppButton from './AppButton.vue'
 import Tabla2 from './Tabla2.vue'
 import { mockRows2 } from '../data/mockRows2'
+import { selectorColumns2 } from '../config/selectorColumns2'
 import { submitRow2 } from '../api/mockApi2'
-import {
-  DROPDOWN_FIELDS,
-  INITIAL_FIELDS,
-  type DropdownChangePayload,
-  type DropdownField,
-  type Row2,
-  type Row2SubmitPayload,
-  type SelectedByRowId,
+import type {
+  DropdownChangePayload,
+  Row2,
+  Row2SubmitPayload,
+  SelectedByRowId,
 } from '../types2'
 
 // Work on shallow copies; the originals keep the "initial" values.
@@ -29,20 +27,25 @@ const submitting = ref(false)
 const result = ref<string | null>(null)
 const error = ref<string | null>(null)
 
-/** Stored selection wins, including an explicit `null`; else the initial value. */
-function pick(
-  stored: string | null | undefined,
-  initial: string | null,
-): string | null {
-  return stored !== undefined ? stored : initial
+/** The initial value a row carried when it was loaded. */
+function initialValue(row: Row2, initialField: string): string | null {
+  const value = row[initialField]
+  return typeof value === 'string' ? value : null
 }
 
-function resolveSelectors(row: Row2): Record<DropdownField, string | null> {
+/**
+ * Resolve every selector: stored selection (including an explicit `null`)
+ * wins; otherwise the row's initial value. Generic over N selectors.
+ */
+function resolveSelectors(row: Row2): Record<string, string | null> {
   const stored = selectedByRowId[row.id] ?? {}
-  return {
-    dropdownColA: pick(stored.dropdownColA, row.initialDropdownA),
-    dropdownColB: pick(stored.dropdownColB, row.initialDropdownB),
+  const resolved: Record<string, string | null> = {}
+  for (const col of selectorColumns2) {
+    const storedValue = stored[col.field]
+    resolved[col.field] =
+      storedValue !== undefined ? storedValue : initialValue(row, col.initialField)
   }
+  return resolved
 }
 
 function onDropdownChange(payload: DropdownChangePayload) {
@@ -62,9 +65,9 @@ function onSelect(row: Row2 | null) {
 
 function buildPayload(row: Row2): Row2SubmitPayload {
   const selectors = resolveSelectors(row)
-  const changedSelectors = DROPDOWN_FIELDS.filter(
-    (field) => selectors[field] !== row[INITIAL_FIELDS[field]],
-  )
+  const changedSelectors = selectorColumns2
+    .filter((col) => selectors[col.field] !== initialValue(row, col.initialField))
+    .map((col) => col.field)
   return { row: { ...row }, selectors, changedSelectors }
 }
 
@@ -87,18 +90,20 @@ async function onSubmit() {
 <template>
   <section class="tabla2-demo">
     <header class="tabla2-demo__header">
-      <h2>Tabla 2 — opciones dentro de la fila</h2>
+      <h2>Tabla 2 — N selectores, opciones dentro de la fila</h2>
       <p>
-        A diferencia de la Tabla 1, acá cada fila trae sus propias
-        <strong>opciones</strong> y su <strong>valor inicial</strong>. Las
-        selecciones se guardan en un mapa reactivo fuera de la grilla y el botón
-        envía la fila con sus selectores resueltos.
+        Cada fila trae sus propias <strong>opciones</strong> y su
+        <strong>valor inicial</strong>. Las columnas con selector se generan a
+        partir de <code>selectorColumns2</code>: agregá una entrada y su campo en
+        los datos y aparece sola. Las selecciones viven en un mapa reactivo fuera
+        de la grilla y el botón envía la fila con sus selectores resueltos.
       </p>
     </header>
 
     <div class="tabla2-demo__table">
       <Tabla2
         :rows="rows"
+        :selector-columns="selectorColumns2"
         :selected-by-row-id="selectedByRowId"
         @select="onSelect"
         @dropdown-change="onDropdownChange"
@@ -146,6 +151,14 @@ async function onSubmit() {
   margin: 0 0 20px;
   color: #475569;
   line-height: 1.5;
+}
+
+.tabla2-demo__header code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 13px;
 }
 
 .tabla2-demo__table {

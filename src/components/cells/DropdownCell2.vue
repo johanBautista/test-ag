@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import type { ICellRendererParams } from 'ag-grid-community'
 import type {
   DropdownChangePayload,
-  DropdownField,
   Row2,
   SelectedByRowId,
   SelectOption,
@@ -16,7 +15,8 @@ import type {
  * classic bug that silently yields `undefined`.)
  */
 type DropdownCellParams = ICellRendererParams<Row2, SelectOption[]> & {
-  initialValueField?: 'initialDropdownA' | 'initialDropdownB'
+  /** Row field that holds this selector's original value (from SelectorColumn). */
+  initialValueField?: string
   selectedByRowId?: SelectedByRowId
   onDropdownChange?: (payload: DropdownChangePayload) => void
 }
@@ -28,8 +28,8 @@ const rowId = computed(() => {
   return data?.id != null ? String(data.id) : ''
 })
 
-/** `colDef.field` gives us which selector this cell is: dropdownColA/B. */
-const field = computed(() => (props.params.colDef?.field ?? '') as DropdownField)
+/** `colDef.field` identifies the selector column this cell belongs to. */
+const field = computed(() => props.params.colDef?.field ?? '')
 
 /** The options array comes through the column's `valueGetter` as `params.value`. */
 const options = computed<SelectOption[]>(() =>
@@ -45,7 +45,9 @@ const selected = computed(() => {
   const stored = props.params.selectedByRowId?.[rowId.value]?.[field.value]
   if (stored !== undefined) return stored ?? ''
   const initialField = props.params.initialValueField
-  const initial = initialField ? props.params.data?.[initialField] : null
+  const initial = initialField
+    ? (props.params.data?.[initialField] as string | null | undefined)
+    : null
   return initial ?? ''
 })
 

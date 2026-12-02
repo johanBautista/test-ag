@@ -6,38 +6,29 @@ import type { SelectOption } from './types'
  */
 export type { SelectOption }
 
-/** The two selector columns rendered by Tabla 2. */
-export type DropdownField = 'dropdownColA' | 'dropdownColB'
-
-export const DROPDOWN_FIELDS: DropdownField[] = ['dropdownColA', 'dropdownColB']
+/**
+ * Describes ONE selector column. This is the single place that knows the
+ * per-column wiring, so supporting N selectors is just adding N entries to
+ * `selectorColumns2` — the cell renderer and the table never change.
+ */
+export interface SelectorColumn {
+  /** Column id / data field that exposes the options array (via valueGetter). */
+  field: string
+  /** Header label shown in the grid. */
+  header: string
+  /** Row field holding the value the row had when it was loaded. */
+  initialField: string
+}
 
 /**
- * A Tabla 2 row.
- *
- * Unlike Tabla 1 (where options are fetched from the API keyed by field), here
- * the options travel WITH the row and the original value of each selector is
- * kept in its own `initial*` field. This mirrors the real-world data shape:
- *
- *   dropdownColA: SelectOption[]      // options for selector A
- *   initialDropdownA: string | null   // value it had when the row was loaded
+ * A Tabla 2 row. The scalar columns are arbitrary; selector columns store
+ * their options array under `field` and their original value under
+ * `initialField`, exactly as described by `SelectorColumn`.
  */
 export interface Row2 {
   id: string
-  string: string
-  list: string
-  initialDropdownA: string | null
-  dropdownColA: SelectOption[]
-  initialDropdownB: string | null
-  dropdownColB: SelectOption[]
-}
-
-/** Maps each selector column to the field holding its original value. */
-export const INITIAL_FIELDS: Record<
-  DropdownField,
-  'initialDropdownA' | 'initialDropdownB'
-> = {
-  dropdownColA: 'initialDropdownA',
-  dropdownColB: 'initialDropdownB',
+  /** Arbitrary scalar / options columns, keyed by string. */
+  [key: string]: unknown
 }
 
 /**
@@ -45,15 +36,12 @@ export const INITIAL_FIELDS: Record<
  * selector field. A missing entry means "untouched" (fall back to the row's
  * initial value); an explicit `null` means "the user cleared it".
  */
-export type SelectedByRowId = Record<
-  string,
-  Partial<Record<DropdownField, string | null>>
->
+export type SelectedByRowId = Record<string, Record<string, string | null>>
 
 /** Emitted by a dropdown cell when the user picks an option. */
 export interface DropdownChangePayload {
   rowId: string
-  field: DropdownField
+  field: string
   value: string | null
 }
 
@@ -62,7 +50,7 @@ export interface Row2SubmitPayload {
   /** The row itself (data + the options that travelled with it). */
   row: Row2
   /** Resolved selector values: stored selection, else the row's initial value. */
-  selectors: Record<DropdownField, string | null>
+  selectors: Record<string, string | null>
   /** Selectors whose resolved value differs from the row's initial value. */
-  changedSelectors: DropdownField[]
+  changedSelectors: string[]
 }

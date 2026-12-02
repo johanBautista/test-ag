@@ -11,6 +11,12 @@ const colorOptions: SelectOption[] = [
   { value: 'blue', label: 'Azul' },
 ]
 
+const testOptions: SelectOption[] = [
+  { value: 't-1', label: 'test1' },
+  { value: 't-2', label: 'test2' },
+  { value: 't-3', label: 'test3' },
+]
+
 const sizeOptions: SelectOption[] = [
   { value: 's', label: 'Chico' },
   { value: 'm', label: 'Mediano' },
@@ -26,6 +32,8 @@ export const mockRows2: Row2[] = [
     dropdownColA: colorOptions,
     initialDropdownB: 'm',
     dropdownColB: sizeOptions,
+    initialDropdownC: 't-2',
+    dropdownColC: testOptions,
   },
   {
     id: 'row-2',
@@ -35,6 +43,8 @@ export const mockRows2: Row2[] = [
     dropdownColA: colorOptions,
     initialDropdownB: null,
     dropdownColB: sizeOptions,
+    initialDropdownC: null,
+    dropdownColC: testOptions,
   },
   {
     id: 'row-3',
@@ -44,5 +54,7 @@ export const mockRows2: Row2[] = [
     dropdownColA: [],
     initialDropdownB: null,
     dropdownColB: [],
+    initialDropdownC: null,
+    dropdownColC: [],
   },
 ]
