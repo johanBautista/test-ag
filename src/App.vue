@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import AppButton from './components/AppButton.vue'
 import ConfigTable from './components/ConfigTable.vue'
+import Tabla2Demo from './components/Tabla2Demo.vue'
 import { mockRows } from './data/mockRows'
 import { submitRow } from './api/mockApi'
 import {
@@ -106,6 +107,10 @@ async function onSubmit() {
     </section>
 
     <p v-if="error" class="app__error">{{ error }}</p>
+
+    <hr class="app__divider" />
+
+    <Tabla2Demo />
   </main>
 </template>
 
@@ -178,5 +183,11 @@ async function onSubmit() {
   background: #fef2f2;
   color: #b91c1c;
   font-size: 14px;
+}
+
+.app__divider {
+  margin: 48px 0;
+  border: none;
+  border-top: 1px solid #e2e8f0;
 }
 </style>
